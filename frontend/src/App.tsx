@@ -1,63 +1,75 @@
+import { Mic, Send, Play, Square, Loader2 } from "lucide-react"
 import { useMicVAD, utils } from "@ricky0123/vad-react"
 import axios from "axios"
-import { Mic, Square, Loader2, Send, Play } from "lucide-react"
 import { useEffect, useRef, useState } from "react"
 
 const API_BASE = import.meta.env.VITE_API_BASE || "http://localhost:8000"
 
 type Phase = "idle" | "listening" | "transcribing" | "transcribed" | "thinking" | "answer"
 
-const VALID_PHASES: Phase[] = ["idle", "listening", "transcribing", "transcribed", "thinking", "answer"]
-
 const DEFAULT_TITLE = "VECTRA"
 const DEFAULT_SUB = "Asisten perpustakaan Undip"
 
-const PHASE_LABEL: Record<Phase, string> = {
-  idle: "Siaga",
-  listening: "Mendengarkan",
-  transcribing: "Mentranskripsi bicara",
-  transcribed: "Siap dikirim",
-  thinking: "Memikirkan jawaban",
-  answer: "Jawaban tiba",
-}
-
-// ---------------- Logo Undip ----------------
-const LogoUndip = () => (
-  <div className="flex items-center gap-2 bg-white/5 border border-blue-500/40 rounded-lg px-3 py-1.5 backdrop-blur-sm">
-    <svg width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" className="text-blue-400">
-      <path d="M3 12l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m-2-2L3 6m6 6l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m-2-2L9 6" />
-      <path d="M12 18H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2z" />
-    </svg>
-    <span className="text-xs font-bold tracking-widest text-blue-300 uppercase">Undip</span>
-  </div>
+// ---------------- Flat Undip crest ----------------
+const Crest = () => (
+  <svg className="crest" viewBox="0 0 44 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <path
+      d="M22 2 C16.5 2 12 6.5 10 11.5 L10 36 C10 44 18 46 22 46 C26 46 34 44 34 36 L34 11.5 C32 6.5 27.5 2 22 2 Z"
+      fill="#0b1120"
+      stroke="#d4a373"
+      strokeWidth="1.5"
+      strokeLinejoin="round"
+    />
+    <path
+      d="M22 14 C19 14 16.5 16.5 16.5 19.5 C16.5 22.5 19 25 22 25 C25 25 27.5 22.5 27.5 19.5 C27.5 16.5 25 14 22 14 Z"
+      fill="#fbbf24"
+    />
+    <path d="M22 17 L22 29 M19 20 L25 20 M19 23 L25 23" stroke="#0b1120" strokeWidth="1.2" strokeLinecap="round" />
+  </svg>
 )
 
-// ---------------- Character / model placeholder ----------------
-// PONYTAIL: inline SVG mascot standing in for the real Undip character model.
-// Replace <Character> with the actual 3D/model asset when it lands.
+// ---------------- Flat female avatar (no glow, no shadow) ----------------
 const Character = ({ speaking }: { speaking?: boolean }) => (
-  <div className={`relative flex items-center justify-center animate-float ${speaking ? "animate-pulse" : ""}`}>
-    <svg width="260" height="340" viewBox="0 0 260 340" fill="none" xmlns="http://www.w3.org/2000/svg">
-      <rect x="70" y="130" width="120" height="150" rx="24" fill="#1f2937" stroke="#374151" strokeWidth="2" />
-      <rect x="76" y="50" width="108" height="100" rx="20" fill="#111827" stroke="#374151" strokeWidth="2" />
-      <rect x="94" y="74" width="20" height="14" rx="4" fill="#22d3ee" />
-      <rect x="146" y="74" width="20" height="14" rx="4" fill="#22d3ee" />
-      <path d="M112 108 Q130 116 148 108" stroke="#374151" strokeWidth="3" strokeLinecap="round" />
-      <rect x="128" y="18" width="4" height="34" fill="#4b5563" />
-      <circle cx="130" cy="20" r="6" fill="#22d3ee" />
-      <rect x="80" y="220" width="100" height="56" rx="10" fill="#3b82f6" />
-      <path d="M80 220 Q130 200 180 220 M80 276 Q130 296 180 276" stroke="#111827" strokeWidth="2" />
-    </svg>
-    {speaking && (
-      <div className="absolute -top-4 right-0 w-8 h-8 bg-blue-500 rounded-full shadow-[0_0_14px_rgba(59,130,246,0.9)] animate-pulse" />
-    )}
-  </div>
+  <svg width="400" height="540" viewBox="0 0 400 560" fill="none" xmlns="http://www.w3.org/2000/svg">
+    {/* hair (back) */}
+    <path
+      d="M112 14 C176 14 232 14 272 56 C288 100 288 176 264 228 C248 272 200 284 136 268 C96 252 72 188 80 136 C92 96 112 14 112 14 Z"
+      fill="#0b1120"
+    />
+    {/* blue streaks */}
+    <path d="M130 70 Q150 120 128 180" stroke="#3b82f6" strokeWidth="10" strokeLinecap="round" fill="none" />
+    <path d="M100 112 Q128 152 110 212" stroke="#3b82f6" strokeWidth="8" strokeLinecap="round" fill="none" />
+    {/* face */}
+    <ellipse cx="200" cy="152" rx="44" ry="50" fill="#e2e8f0" />
+    <path d="M176 140 Q192 144 200 140 Q208 144 224 140" stroke="#0b1120" strokeWidth="1.6" strokeLinecap="round" fill="none" />
+    <rect x="181" y="139" width="5" height="3" fill="#0b1120" rx="1" />
+    <rect x="214" y="139" width="5" height="3" fill="#0b1120" rx="1" />
+    {/* neck */}
+    <rect x="186" y="192" width="28" height="22" fill="#e2e8f0" />
+    {/* corset bodice */}
+    <path d="M164 210 Q200 214 236 210 L244 246 Q200 250 156 246 Z" fill="#000000" />
+    <path d="M184 218 Q200 220 216 218" stroke="#fbbf24" strokeWidth="2" strokeLinecap="round" fill="none" />
+    {/* dress torso */}
+    <path d="M140 246 L156 246 Q200 250 244 246 L260 290 Q200 330 140 290 Z" fill="#ffffff" />
+    {/* skirt to thighs */}
+    <path d="M140 290 Q200 400 260 290 L252 380 Q200 470 148 380 Z" fill="#ffffff" />
+    {/* left arm + wing pauldron (viewer right) */}
+    <path d="M256 250 Q280 252 296 280 Q300 310 276 320 Q260 310 250 290 Z" fill="#e2e8f0" />
+    <path
+      d="M264 256 Q300 250 326 272 Q340 300 314 322 Q284 310 270 296 Z"
+      fill="#f8fafc"
+      stroke="#cbd5e1"
+      strokeWidth="1"
+    />
+    {/* right arm (viewer left) */}
+    <path d="M144 250 Q120 252 104 280 Q100 310 124 320 Q140 310 150 290 Z" fill="#e2e8f0" />
+    {speaking && <circle cx="200" cy="200" r="6" fill="#3b82f6" />}
+  </svg>
 )
 
-// ---------------- Waveform visualiser ----------------
+// ---------------- Waveform ----------------
 const Waveform = ({ analyser }: { analyser: AnalyserNode | null }) => {
   const ref = useRef<HTMLCanvasElement>(null)
-
   useEffect(() => {
     const canvas = ref.current
     if (!canvas) return
@@ -73,35 +85,26 @@ const Waveform = ({ analyser }: { analyser: AnalyserNode | null }) => {
     }
     resize()
     window.addEventListener("resize", resize)
-
-    const grad = ctx.createLinearGradient(0, 0, 0, parent.clientHeight)
-    grad.addColorStop(0, "#22d3ee")
-    grad.addColorStop(1, "#3b82f6")
-
     const barCount = Math.max(6, Math.floor(parent.clientWidth / 10))
     const data = analyser ? new Uint8Array(analyser.frequencyBinCount) : null
     let anim = 0
-
     const draw = () => {
       const w = parent.clientWidth
       const h = parent.clientHeight
       ctx.clearRect(0, 0, w, h)
-      ctx.fillStyle = grad
-
-      const values: number[] = []
+      ctx.fillStyle = "#1e3a8a"
+      const vv: number[] = []
       if (analyser && data) {
         analyser.getByteFrequencyData(data)
         const step = Math.max(1, Math.floor(data.length / barCount))
-        for (let i = 0; i < barCount; i++) values.push(data[i * step] / 255)
+        for (let i = 0; i < barCount; i++) vv.push(data[i * step] / 255)
       } else {
         anim += 0.16
-        for (let i = 0; i < barCount; i++)
-          values.push(0.25 + 0.55 * Math.abs(Math.sin(anim + i * 0.9)))
+        for (let i = 0; i < barCount; i++) vv.push(0.3 + 0.6 * Math.abs(Math.sin(anim + i)))
       }
-
-      const gap = 3
+      const gap = 4
       const barW = Math.max(2, (w - gap * (barCount - 1)) / barCount)
-      values.forEach((v, i) => {
+      vv.forEach((v, i) => {
         const barH = Math.max(4, h * v)
         const x = i * (barW + gap)
         const y = h - barH
@@ -109,7 +112,6 @@ const Waveform = ({ analyser }: { analyser: AnalyserNode | null }) => {
         ctx.roundRect(x, y, barW, barH, 2)
         ctx.fill()
       })
-
       requestAnimationFrame(draw)
     }
     const id = requestAnimationFrame(draw)
@@ -118,10 +120,7 @@ const Waveform = ({ analyser }: { analyser: AnalyserNode | null }) => {
       window.removeEventListener("resize", resize)
     }
   }, [analyser])
-
-  return (
-    <canvas ref={ref} className="w-full h-16 bg-white/5 border border-white/10 rounded-lg" />
-  )
+  return <canvas ref={ref} className="wave" />
 }
 
 function App() {
@@ -138,17 +137,15 @@ function App() {
   const [answer, setAnswer] = useState<{ text_answer: string; audio_base64?: string } | null>(null)
   const [err, setErr] = useState("")
   const [analyser, setAnalyser] = useState<AnalyserNode | null>(null)
-  const [manualPlay, setManualPlay] = useState(false)
 
   // DEV-only preview: ?phase=idle|listening|transcribing|transcribed|thinking|answer
   useEffect(() => {
     if (import.meta.env.DEV) {
       const p = new URLSearchParams(location.search).get("phase")
-      if (p && VALID_PHASES.includes(p as Phase)) {
-        setPhase(p as Phase);
-        if (p === "answer") {
-          setAnswer({ text_answer: "Contoh jawaban dari asisten perpustakaan Undip.", audio_base64: "" });
-        }
+      if (p && ["idle", "listening", "transcribing", "transcribed", "thinking", "answer"].includes(p)) {
+        setPhase(p as Phase)
+        if (p === "answer") setAnswer({ text_answer: "Contoh jawaban dari asisten perpustakaan Undip.", audio_base64: "" })
+        if (p === "transcribed") setEditable("Contoh teks hasil transkripsi suara pengguna.")
       }
     }
   }, [])
@@ -158,9 +155,7 @@ function App() {
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true })
       streamRef.current = stream
-      const Ctx =
-        window.AudioContext ||
-        (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext
+      const Ctx = window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext
       const ctx = new Ctx()
       ctxRef.current = ctx
       const src = ctx.createMediaStreamSource(stream)
@@ -178,7 +173,7 @@ function App() {
     anRef.current?.disconnect?.()
     anRef.current = null
     setAnalyser(null)
-    streamRef.current?.getTracks().forEach(track => track.stop())
+    streamRef.current?.getTracks().forEach((track) => track.stop())
     streamRef.current = null
     ctxRef.current?.close()
     ctxRef.current = null
@@ -194,7 +189,7 @@ function App() {
       setPhase("idle")
       setErr("")
     },
-    onSpeechEnd: async audio => {
+    onSpeechEnd: async (audio) => {
       if (proc.current) return
       proc.current = true
       stopAnalyser()
@@ -227,7 +222,7 @@ function App() {
     vad.pause()
     fbRef.current = setTimeout(() => {
       if (anRef.current) stopAnalyser()
-      setPhase(p => (p === "listening" ? "idle" : p))
+      setPhase((p) => (p === "listening" || p === "transcribing" ? "idle" : p))
     }, 700)
   }
 
@@ -239,161 +234,145 @@ function App() {
     setAnswer(null)
     try {
       const res = await axios.post(`${API_BASE}/api/answer`, { question: q })
-      setAnswer(res.data)
+      const text = res.data.text_answer || ""
+      const audio = res.data.audio_base64 || ""
+      setAnswer({ text_answer: text, audio_base64: audio })
       setPhase("answer")
+      if (audio && audioRef.current) {
+        audioRef.current.src = `data:audio/wav;base64,${audio}`
+        audioRef.current.play().catch(() => {})
+      }
     } catch {
       setErr("Gagal mendapatkan jawaban. Coba lagi.")
       setPhase("transcribed")
     }
   }
 
-  const reset = () => {
-    setPhase("idle")
-    setErr("")
-    setAnswer(null)
-    setEditable("")
-    setManualPlay(false)
-    stopAnalyser()
+  const replay = () => {
+    if (answer?.audio_base64 && audioRef.current) {
+      audioRef.current.src = `data:audio/wav;base64,${answer.audio_base64}`
+      audioRef.current.play().catch(() => {})
+    }
   }
 
-  useEffect(() => {
-    if (phase === "answer" && answer?.audio_base64 && audioRef.current) {
-      audioRef.current.src = `data:audio/wav;base64,${answer.audio_base64}`
-      audioRef.current.load()
-      audioRef.current.play().catch(() => setManualPlay(true))
-    }
-  }, [phase, answer])
+  const reset = () => {
+    setErr("")
+    setEditable("")
+    setAnswer(null)
+    setPhase("idle")
+  }
+
+  const twoCol = (
+    <div className="two-col">
+      <aside className="char">
+        <Character speaking={phase === "listening"} />
+      </aside>
+      <section className="controls">
+        <div className="version">v3</div>
+        <Crest />
+        <h1>{DEFAULT_TITLE}</h1>
+        <p className="sub">{DEFAULT_SUB}</p>
+
+        {phase === "idle" && (
+          <>
+            <p className="phase-instr">Klik Bicara untuk memulai</p>
+            <button className="btn" onClick={speak}>
+              <Mic size={16} strokeWidth={2.2} /> Bicara
+            </button>
+          </>
+        )}
+
+        {phase === "listening" && (
+          <>
+            <p className="phase-instr">Mendengarkan… bicara sekarang</p>
+            <div className="wave-box">
+              <Waveform analyser={analyser} />
+            </div>
+            <div className="actions">
+              <button className="btn stop" onClick={stop}>
+                <Square size={14} strokeWidth={2.2} /> Hentikan
+              </button>
+            </div>
+          </>
+        )}
+
+        {phase === "transcribing" && (
+          <>
+            <p className="phase-instr">
+              <Loader2 size={16} strokeWidth={2.2} className="mr-2 inline-block animate-spin" />
+              Mentranskripsi…
+            </p>
+            <div className="actions">
+              <button className="btn out sm" onClick={stop}>
+                Batal
+              </button>
+            </div>
+          </>
+        )}
+
+        {phase === "transcribed" && (
+          <>
+            <p className="phase-instr">Ubah teks jika perlu</p>
+            <textarea
+              ref={textRef}
+              className="textarea"
+              value={editable}
+              onChange={(e) => setEditable(e.target.value)}
+              placeholder="Edit teks jika perlu sebelum dikirim…"
+            />
+            {err && <p className="err">{err}</p>}
+            <div className="actions">
+              <button className="btn" onClick={sendAnswer} disabled={!editable.trim()}>
+                <Send size={16} strokeWidth={2.2} /> Kirim
+              </button>
+              <button className="btn out" onClick={reset}>
+                Batal
+              </button>
+            </div>
+          </>
+        )}
+      </section>
+    </div>
+  )
+
+  const bubbleText =
+    phase === "thinking" ? (
+      <span className="think">
+        …<span />
+        <span />
+        <span />
+      </span>
+    ) : (
+      answer?.text_answer || "…"
+    )
+
+  const centered = (
+    <div className="centered">
+      <div style={{ display: "flex", flexDirection: "column", alignItems: "center" }}>
+        <div className="model-wrap">
+          <Character speaking={false} />
+          <div className="bubble">{bubbleText}</div>
+        </div>
+        {phase === "answer" && (
+          <div style={{ marginTop: 26, display: "flex", alignItems: "center", gap: 16 }}>
+            {answer?.audio_base64 ? (
+              <button className="btn sm" onClick={replay}>
+                <Play size={15} strokeWidth={2.2} /> Mainkan kembali
+              </button>
+            ) : null}
+            <button className="link" onClick={reset} style={{ background: "none", border: "none", cursor: "pointer" }}>
+              Tanya kembali
+            </button>
+          </div>
+        )}
+      </div>
+    </div>
+  )
 
   return (
-    <div className="app min-h-screen w-full relative">
-      <div className="absolute top-4 left-4 z-40">
-        <LogoUndip />
-      </div>
-
-      <div className="absolute bottom-4 left-4 z-40 flex items-center gap-2 bg-white/5 border border-white/10 px-3 py-1.5 rounded-lg text-xs text-blue-200 backdrop-blur-sm">
-        <span
-          className={`w-2 h-2 rounded-full ${
-            phase === "listening" ? "bg-blue-500 animate-pulse" : "bg-white/20"
-          }`}
-        />
-        <span>{PHASE_LABEL[phase]}</span>
-      </div>
-
+    <div className="app">
       <audio ref={audioRef} preload="auto" />
-
-      {phase === "thinking" || phase === "answer" ? (
-        <div className="min-h-screen w-full flex items-center justify-center px-6 gap-6 py-12">
-          <Character speaking={phase === "thinking"} />
-          <div className="bubble text-left">
-            {phase === "thinking" ? (
-              <div className="flex items-center gap-2">
-                <div className="think"><span /></div>
-                <div className="think"><span /></div>
-                <div className="think"><span /></div>
-                <span className="italic text-blue-300">memikirkan jawaban…</span>
-              </div>
-            ) : (
-              <>
-                <p className="whitespace-pre-wrap break-words text-white">
-                  {answer?.text_answer ?? "…"}
-                </p>
-                {answer?.audio_base64 ? (
-                  <div className="mt-3 flex items-center gap-2">
-                    <button
-                      onClick={() => {
-                        audioRef.current?.play()
-                        setManualPlay(false)
-                      }}
-                      className="text-xs text-blue-400 hover:text-blue-300 flex items-center gap-1 transition"
-                    >
-                      <Play size={14} /> {manualPlay ? "Mainkan ulang" : "Diputar otomatis"}
-                    </button>
-                  </div>
-                ) : null}
-                <button
-                  onClick={reset}
-                  className="mt-4 text-xs text-blue-400 underline underline-offset-4 hover:text-blue-300 transition"
-                >
-                  Tanya kembali
-                </button>
-              </>
-            )}
-          </div>
-        </div>
-      ) : (
-        <main className="mx-auto max-w-6xl w-full px-6 py-12">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-8 items-start">
-            <div className="self-center">
-              <Character speaking={phase === "listening"} />
-            </div>
-            <div className="self-center space-y-6">
-              {phase === "idle" && (
-                <>
-                  <h2 className="text-3xl font-bold text-white tracking-tight">{DEFAULT_TITLE}</h2>
-                  <p className="text-blue-300">{DEFAULT_SUB}</p>
-                  <button
-                    onClick={speak}
-                    className="mt-6 inline-flex items-center gap-2 bg-blue-600 hover:bg-blue-500 text-white px-8 py-3 rounded-full font-semibold shadow-[0_0_20px_rgba(59,130,246,0.35)] transition"
-                  >
-                    <Mic size={20} /> Bicara
-                  </button>
-                </>
-              )}
-              {phase === "listening" && (
-                <>
-                  <p className="text-xl text-white">{PHASE_LABEL.listening}</p>
-                  <div className="flex items-center justify-between gap-4">
-                    <Waveform analyser={analyser} />
-                    <button
-                      onClick={stop}
-                      className="w-12 h-12 bg-red-600 hover:bg-red-500 rounded-full flex items-center justify-center text-white shadow-lg transition"
-                    >
-                      <Square size={22} />
-                    </button>
-                  </div>
-                </>
-              )}
-              {phase === "transcribing" && (
-                <>
-                  <p className="text-xl text-white">{PHASE_LABEL.transcribing}</p>
-                  <div className="flex items-center gap-3 text-blue-400">
-                    <Loader2 className="animate-spin" size={20} />
-                    <span>Menunggu hasil STT…</span>
-                  </div>
-                </>
-              )}
-              {phase === "transcribed" && (
-                <>
-                  <p className="text-xl text-white">{PHASE_LABEL.transcribed}</p>
-                  <textarea
-                    ref={textRef}
-                    value={editable}
-                    onChange={e => setEditable(e.target.value)}
-                    className="w-full min-h-[140px] bg-white/5 border border-white/10 rounded-lg p-4 text-white placeholder-gray-500 focus:ring-2 focus:ring-blue-500 outline-none resize-y"
-                    placeholder="Edit teks jika perlu sebelum dikirim…"
-                  />
-                  {err && <p className="text-red-400 text-sm">{err}</p>}
-                  <div className="flex items-center gap-3">
-                    <button
-                      onClick={sendAnswer}
-                      disabled={!editable.trim()}
-                      className="flex-1 bg-blue-600 disabled:bg-gray-700 disabled:text-gray-500 hover:bg-blue-500 text-white px-6 py-2.5 rounded-lg font-semibold disabled:cursor-not-allowed transition"
-                    >
-                      <Send size={18} /> Kirim
-                    </button>
-                    <button
-                      onClick={reset}
-                      className="px-4 py-2.5 rounded-lg bg-white/10 text-white hover:bg-white/20 transition"
-                    >
-                      Batal
-                    </button>
-                  </div>
-                </>
-              )}
-            </div>
-          </div>
-        </main>
-      )}
+      {["idle", "listening", "transcribing", "transcribed"].includes(phase) ? twoCol : centered}
     </div>
   )
 }
